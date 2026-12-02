@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>TrackFlow — History</title>
+  <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin="" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="app-page history-page">
+
+  <header class="app-header">
+    <a href="admin.html" class="btn-ghost back-btn" aria-label="Back to live map">‹ Map</a>
+    <strong>History</strong>
+    <button id="logout" class="btn-ghost" type="button">Sign out</button>
+  </header>
+
+  <main class="history-main">
+
+    <section class="history-controls">
+      <label class="ctrl-field">
+        <span class="ctrl-label">Writer</span>
+        <select id="writer-select" class="ctrl-input"></select>
+      </label>
+      <div class="ctrl-row">
+        <label class="ctrl-field">
+          <span class="ctrl-label">From</span>
+          <input id="from-date" type="date" class="ctrl-input" />
+        </label>
+        <label class="ctrl-field">
+          <span class="ctrl-label">To</span>
+          <input id="to-date" type="date" class="ctrl-input" />
+        </label>
+      </div>
+      <div class="ctrl-presets">
+        <button type="button" data-preset="today"     class="preset-btn">Today</button>
+        <button type="button" data-preset="yesterday" class="preset-btn">Yesterday</button>
+        <button type="button" data-preset="7d"        class="preset-btn">7 days</button>
+        <button type="button" data-preset="30d"       class="preset-btn">30 days</button>
+      </div>
+      <button id="load-btn" type="button" class="btn-primary">Load history</button>
+    </section>
+
+    <section id="history-status" class="history-status" hidden></section>
+
+    <section id="history-summary" class="history-summary" hidden>
+      <div class="stat">
+        <div class="stat-value" id="stat-sessions">0</div>
+        <div class="stat-label">Sessions</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-duration">0h 0m</div>
+        <div class="stat-label">Total time</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-distance">0 km</div>
+        <div class="stat-label">Distance</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-avg-speed">0 km/h</div>
+        <div class="stat-label">Avg speed</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-stops">—</div>
+        <div class="stat-label">Stops</div>
+      </div>
+    </section>
+
+    <section id="sessions" class="sessions-list"></section>
+
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""></script>
+  <script src="js/config.js"></script>
+  <script src="js/history.js"></script>
+</body>
+</html>

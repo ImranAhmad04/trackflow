@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>TrackFlow — Writer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="app-page duty-page">
+
+  <header class="app-header">
+    <span class="brand-mark small">TF</span>
+    <strong>Writer</strong>
+    <button id="logout" class="btn-ghost" type="button">Sign out</button>
+  </header>
+
+  <main class="duty-main">
+    <p id="loading">Checking your access…</p>
+
+    <div id="duty-content" hidden>
+
+      <section class="timer-card">
+        <div class="timer-label">On duty for</div>
+        <div class="timer-value" id="timer">00:00:00</div>
+        <button id="duty-btn" class="duty-btn duty-btn--start" type="button">
+          START DUTY
+        </button>
+      </section>
+
+      <ul class="status-list">
+        <li>
+          <span class="status-label">GPS</span>
+          <span class="status-badge status--off" id="gps-status">off</span>
+        </li>
+        <li>
+          <span class="status-label">Internet</span>
+          <span class="status-badge status--off" id="net-status">offline</span>
+        </li>
+        <li>
+          <span class="status-label">Points waiting to upload</span>
+          <span class="status-badge" id="pending-count">0</span>
+        </li>
+        <li>
+          <span class="status-label">Distance</span>
+          <span class="status-badge" id="distance">0 m</span>
+        </li>
+      </ul>
+
+      <div class="tip">
+        <strong>For reliable GPS on Samsung:</strong> Settings → Apps → Chrome → Battery → <em>Unrestricted</em>.
+        Keep the screen on while on duty. GPS may pause if the phone sleeps.
+      </div>
+
+    </div>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/writer.js"></script>
+</body>
+</html>

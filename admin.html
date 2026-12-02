@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>TrackFlow — Admin</title>
+  <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin="" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="app-page admin-page">
+
+  <header class="app-header">
+    <span class="brand-mark small">TF</span>
+    <strong>Admin — Live Map</strong>
+    <a href="history.html" class="btn-ghost">History</a>
+    <button id="logout" class="btn-ghost" type="button">Sign out</button>
+  </header>
+
+  <div id="offline-banner" class="offline-banner" hidden>
+    Offline: positions may be out of date.
+  </div>
+
+  <main class="admin-main">
+    <div id="map" class="map"></div>
+
+    <aside class="writer-panel">
+      <div class="writer-panel-head">
+        <h2>Writers</h2>
+        <span class="writer-panel-count" id="writers-count">0</span>
+      </div>
+      <div id="writer-list" class="writer-list">
+        <p class="writer-empty" id="writer-empty">Loading…</p>
+      </div>
+    </aside>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""></script>
+  <script src="js/config.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

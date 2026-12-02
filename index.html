@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>TrackFlow — Sign in</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="login-page">
+
+  <main class="login-wrap">
+
+    <div class="brand">
+      <div class="brand-mark">TF</div>
+      <h1>TrackFlow</h1>
+      <p class="brand-sub">Private duty &amp; location tracker</p>
+    </div>
+
+    <form id="login-form" class="card" novalidate>
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          inputmode="email"
+          autocomplete="username"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          placeholder="you@example.com"
+          required />
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="pw-row">
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Your password"
+            required />
+          <button type="button" id="toggle-pw" class="pw-toggle">Show</button>
+        </div>
+      </div>
+
+      <button id="login-btn" class="btn-primary" type="submit">Sign in</button>
+
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+
+    </form>
+
+    <p class="foot">Access is by invitation only.<br />Ask the admin to create your account.</p>
+
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>
