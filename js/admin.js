@@ -131,7 +131,23 @@
       st.marker.setLatLng(latlng);
       st.marker.setStyle(markerStyle(st.status));
     }
-    if (st.marker.getTooltip()) st.marker.setTooltipContent(safeName(uid));
+    if (st.marker.getTooltip()) {
+      st.marker.setTooltipContent(safeName(uid) + (st.status === 'off-duty' ? ' \u00B7 ended here' : ''));
+    }
+
+    if (typeof live.startLat === 'number' && typeof live.startLon === 'number') {
+      var sl = [live.startLat, live.startLon];
+      if (!st.startMarker) {
+        st.startMarker = L.circleMarker(sl, {
+          radius: 6, color: '#22c55e', fillColor: '#0f172a', fillOpacity: 1, weight: 3
+        }).addTo(map);
+        st.startMarker.bindTooltip('Start \u00B7 ' + safeName(uid), { direction: 'bottom' });
+      } else {
+        st.startMarker.setLatLng(sl);
+      }
+    } else if (st.startMarker) {
+      st.startMarker.remove(); st.startMarker = null;
+    }
   }
 
   function focusWriter(uid) {
@@ -155,6 +171,13 @@
     if (pts.length === 1) map.setView(pts[0], 15);
     else map.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 16 });
     fitted = true;
+  }
+
+  function liveExtra(live, status) {
+    var s = '';
+    if (status === 'live' && typeof live.spd === 'number') s += ' \u00B7 ' + (live.spd * 3.6).toFixed(0) + ' km/h';
+    if (typeof live.dist === 'number') s += ' \u00B7 ' + (live.dist / 1000).toFixed(2) + ' km';
+    return s;
   }
 
   function updateWriter(uid) {
@@ -181,6 +204,7 @@
     } else {
       meta.textContent = 'No data yet';
     }
+    if (st.status !== 'no-data') meta.textContent += liveExtra(live, st.status);
   }
 
   function refreshAll() {
@@ -253,9 +277,8 @@
     db.ref('users/' + user.uid).once('value').then(function (snap) {
       var p = snap.val();
       if (!p || p.active !== true || (p.role !== 'admin' && p.role !== 'moderator')) {
-        return auth.signOut().then(function () {
-          window.location.replace(p && p.role === 'writer' ? 'writer.html' : 'index.html');
-        });
+        if (p && p.role === 'writer' && p.active === true) { window.location.replace('writer.html'); return; }
+        return auth.signOut().then(function () { window.location.replace('index.html'); });
       }
       return loadUsers().catch(function (err) {
         emptyEl.hidden = false;

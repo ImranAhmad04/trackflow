@@ -21,6 +21,7 @@
   var statDist    = document.getElementById('stat-distance');
   var statSpeed   = document.getElementById('stat-avg-speed');
   var statStops   = document.getElementById('stat-stops');
+  var statMax     = document.getElementById('stat-max-speed');
   var presetBtns  = document.querySelectorAll('.preset-btn');
 
   var cfg = window.firebaseConfig;
@@ -64,9 +65,7 @@
     return sec + 's';
   }
   function fmtDistance(m) {
-    if (!m || m < 1) return '0 m';
-    if (m < 1000) return Math.round(m) + ' m';
-    return (m / 1000).toFixed(2) + ' km';
+    return ((m || 0) / 1000).toFixed(2) + ' km';
   }
   function fmtSpeed(mps) {
     if (!mps || !isFinite(mps)) return '—';
@@ -135,7 +134,8 @@
       var pts = Object.keys(data).map(function (k) {
         var p = data[k];
         return { t: p.t, lat: p.lat, lon: p.lon, acc: p.acc, spd: p.spd };
-      }).filter(function (p) { return p.t && p.lat && p.lon; });
+      }).filter(function (p) { return p.t && p.lat && p.lon; })
+        .sort(function (a, b) { return a.t - b.t; });
       pointsCache[sessionId] = pts;
       return pts;
     });
@@ -173,7 +173,8 @@
         '<div class="session-metrics">' +
           '<span>' + fmtDuration(durMs) + '</span>' +
           '<span>' + fmtDistance(distM) + '</span>' +
-          '<span>' + fmtSpeed(avgMps) + '</span>' +
+          '<span>avg ' + fmtSpeed(avgMps) + '</span>' +
+          '<span>max ' + fmtSpeed(sess.maxSpeed) + '</span>' +
           '<span class="session-stop-count">…</span>' +
         '</div>' +
         '<span class="session-chevron">›</span>';
@@ -236,6 +237,22 @@
 
   function renderSessionDetail(container, sess, points, stops) {
     container.innerHTML = '';
+
+    var sp = points[0], ep = points[points.length - 1];
+    function gmaps(p) {
+      var txt = p.lat.toFixed(5) + ', ' + p.lon.toFixed(5);
+      return '<a href="https://www.google.com/maps?q=' + p.lat + ',' + p.lon +
+             '" target="_blank" rel="noopener">' + txt + '</a>';
+    }
+    var info = document.createElement('div');
+    info.className = 'ride-info';
+    info.innerHTML =
+      '<div><strong>Start</strong> ' + fmtTime(sess.startTime) + ' \u00B7 ' + gmaps(sp) + '</div>' +
+      '<div><strong>' + (sess.endTime ? 'End' : 'Latest') + '</strong> ' +
+        (sess.endTime ? fmtTime(sess.endTime) : 'in progress') + ' \u00B7 ' + gmaps(ep) + '</div>' +
+      '<div><strong>Distance</strong> ' + fmtDistance(sess.totalDistance) +
+        ' \u00B7 <strong>Max speed</strong> ' + fmtSpeed(sess.maxSpeed) + '</div>';
+    container.appendChild(info);
 
     var mapDiv = document.createElement('div');
     mapDiv.className = 'session-map';
@@ -342,7 +359,8 @@
           id: id,
           startTime: s.startTime || 0,
           endTime: s.endTime || null,
-          totalDistance: s.totalDistance || 0
+          totalDistance: s.totalDistance || 0,
+          maxSpeed: s.maxSpeed || 0
         };
       }).filter(function (s) {
         return s.startTime >= fromMs && s.startTime <= toMs;
@@ -370,6 +388,7 @@
       statDur.textContent  = fmtDuration(totalDur);
       statDist.textContent = fmtDistance(totalDist);
       statSpeed.textContent = fmtSpeed(avgMps);
+      statMax.textContent = fmtSpeed(Math.max.apply(null, sessions.map(function (s) { return s.maxSpeed || 0; })));
       summaryEl.hidden = false;
 
       renderSessions(sessions);
@@ -470,9 +489,8 @@
     db.ref('users/' + adminUid).once('value').then(function (snap) {
       var p = snap.val();
       if (!p || p.active !== true || (p.role !== 'admin' && p.role !== 'moderator')) {
-        return auth.signOut().then(function () {
-          window.location.replace(p && p.role === 'writer' ? 'writer.html' : 'index.html');
-        });
+        if (p && p.role === 'writer' && p.active === true) { window.location.replace('writer.html'); return; }
+        return auth.signOut().then(function () { window.location.replace('index.html'); });
       }
 
       return db.ref('users').once('value').then(function (uSnap) {

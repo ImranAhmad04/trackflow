@@ -15,6 +15,9 @@
   var pendingEl   = document.getElementById('pending-count');
   var distanceEl  = document.getElementById('distance');
   var logoutBtn   = document.getElementById('logout');
+  var curSpeedEl  = document.getElementById('cur-speed');
+  var avgSpeedEl  = document.getElementById('avg-speed');
+  var maxSpeedEl  = document.getElementById('max-speed');
 
   var cfg = window.firebaseConfig;
   if (!cfg || !cfg.apiKey || String(cfg.apiKey).indexOf('PASTE') === 0) {
@@ -65,8 +68,20 @@
     return pad(Math.floor(t / 3600)) + ':' + pad(Math.floor((t % 3600) / 60)) + ':' + pad(t % 60);
   }
   function formatDistance(m) {
-    if (!m) return '0 m';
-    return m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2) + ' km';
+    return ((m || 0) / 1000).toFixed(2) + ' km';
+  }
+  function fmtKmh(mps) { return ((mps || 0) * 3.6).toFixed(1) + ' km/h'; }
+  function updateSpeedUI() {
+    if (!session) {
+      curSpeedEl.textContent = fmtKmh(0); avgSpeedEl.textContent = fmtKmh(0); maxSpeedEl.textContent = fmtKmh(0);
+      return;
+    }
+    var end = session.endTime || Date.now();
+    var secs = (end - session.startTime) / 1000;
+    var avg = secs > 0 ? (session.totalDistance || 0) / secs : 0;
+    curSpeedEl.textContent = fmtKmh(isOnDuty ? (session.curSpeed || 0) : 0);
+    avgSpeedEl.textContent = fmtKmh(avg);
+    maxSpeedEl.textContent = fmtKmh(session.maxSpeed || 0);
   }
   function haversine(lat1, lon1, lat2, lon2) {
     var R = 6371000, r = Math.PI / 180;
@@ -91,6 +106,7 @@
     } else {
       timerEl.textContent = '00:00:00';
     }
+    updateSpeedUI();
   }
   function updateDistanceUI() {
     distanceEl.textContent = formatDistance(session ? (session.totalDistance || 0) : 0);
@@ -161,12 +177,24 @@
       spd: (typeof c.speed === 'number' && isFinite(c.speed)) ? c.speed : 0
     };
 
+    var curSpd = point.spd;
+    var okJump = true;
     if (session.lastLat != null && session.lastT != null) {
       var d = haversine(session.lastLat, session.lastLon, point.lat, point.lon);
       var dt = (point.t - session.lastT) / 1000;
       var kmh = dt > 0 ? (d / 1000) / (dt / 3600) : 0;
-      if (kmh < 120) session.totalDistance = (session.totalDistance || 0) + d;
+      if (kmh < 120) {
+        session.totalDistance = (session.totalDistance || 0) + d;
+        if (!(typeof c.speed === 'number' && isFinite(c.speed))) curSpd = dt > 0 ? d / dt : 0;
+      } else {
+        okJump = false;
+      }
     }
+    if (session.startLat == null) { session.startLat = point.lat; session.startLon = point.lon; }
+    if (curSpd < 0.5) curSpd = 0;
+    session.curSpeed = curSpd;
+    if (okJump && curSpd < 55 && curSpd > (session.maxSpeed || 0)) session.maxSpeed = curSpd;
+    point.spd = curSpd;
     session.lastLat = point.lat;
     session.lastLon = point.lon;
     session.lastT   = point.t;
@@ -181,6 +209,15 @@
     scheduleUpload();
   }
 
+  function sessionSig() {
+    if (!session) return '';
+    return [session.startTime, session.endTime || 0, Math.round(session.totalDistance || 0),
+            Math.round((session.maxSpeed || 0) * 10), session.startLat == null ? 0 : 1].join('|');
+  }
+  function sessionNeedsSync() {
+    return !!session && session.syncSig !== sessionSig();
+  }
+
   var scheduled = false;
   function scheduleUpload() {
     if (scheduled) return;
@@ -192,18 +229,27 @@
     if (uploading) return;
     if (!firebaseConnected) return;
     if (!uid) return;
-    if (pendingPoints.length === 0) return;
+    if (pendingPoints.length === 0 && !sessionNeedsSync()) return;
 
     uploading = true;
     try {
       var batch = pendingPoints.slice(0, 20);
       var updates = {};
+      var sig = sessionSig();
 
       if (session) {
-        updates['sessions/' + uid + '/' + session.id + '/startTime'] = session.startTime;
-        if (session.endTime) {
-          updates['sessions/' + uid + '/' + session.id + '/endTime'] = session.endTime;
-          updates['sessions/' + uid + '/' + session.id + '/totalDistance'] = session.totalDistance || 0;
+        var base = 'sessions/' + uid + '/' + session.id + '/';
+        updates[base + 'startTime'] = session.startTime;
+        updates[base + 'totalDistance'] = session.totalDistance || 0;
+        if (session.endTime) updates[base + 'endTime'] = session.endTime;
+        updates[base + 'maxSpeed'] = session.maxSpeed || 0;
+        if (session.startLat != null) {
+          updates[base + 'startLat'] = session.startLat;
+          updates[base + 'startLon'] = session.startLon;
+        }
+        if (session.endTime && session.lastLat != null) {
+          updates[base + 'endLat'] = session.lastLat;
+          updates[base + 'endLon'] = session.lastLon;
         }
       }
 
@@ -214,18 +260,31 @@
         };
       }
 
-      var latest = batch[batch.length - 1];
-      updates['live/' + uid] = {
-        lat: latest.lat,
-        lon: latest.lon,
-        t: latest.t,
-        acc: latest.acc,
-        sessionId: latest.sessionId,
-        active: isOnDuty,
-        updatedAt: Date.now()
-      };
+      if (batch.length > 0) {
+        var latest = batch[batch.length - 1];
+        updates['live/' + uid] = {
+          lat: latest.lat,
+          lon: latest.lon,
+          t: latest.t,
+          acc: latest.acc,
+          sessionId: latest.sessionId,
+          active: isOnDuty,
+          spd: isOnDuty ? (latest.spd || 0) : 0,
+          dist: session ? (session.totalDistance || 0) : 0,
+          startLat: (session && session.startLat != null) ? session.startLat : null,
+          startLon: (session && session.startLon != null) ? session.startLon : null,
+          updatedAt: Date.now()
+        };
+      } else {
+        updates['live/' + uid + '/active'] = isOnDuty;
+        updates['live/' + uid + '/spd'] = 0;
+        updates['live/' + uid + '/dist'] = session ? (session.totalDistance || 0) : 0;
+        updates['live/' + uid + '/updatedAt'] = Date.now();
+      }
 
       await db.ref().update(updates);
+
+      if (session) { session.syncSig = sig; saveSession(); }
 
       var done = {};
       for (var j = 0; j < batch.length; j++) done[batch[j].id] = true;
@@ -303,6 +362,7 @@
 
   function finishAndClear() {
     if (pendingPoints.length > 0) return;
+    if (sessionNeedsSync()) return;
     pendingPoints = [];
     savePending();
     session = null;
@@ -338,7 +398,7 @@
   window.addEventListener('offline', function () { firebaseConnected = false; updateNetUI(); });
 
   setInterval(function () {
-    if (firebaseConnected && pendingPoints.length > 0) uploadPending();
+    if (firebaseConnected && (pendingPoints.length > 0 || sessionNeedsSync())) uploadPending();
     if (session && session.endTime && pendingPoints.length === 0 && !uploading) finishAndClear();
   }, 15000);
 

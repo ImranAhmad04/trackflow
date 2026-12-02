@@ -11,7 +11,7 @@
   var msgEl    = document.getElementById('message');
   var togglePw = document.getElementById('toggle-pw');
 
-  var ROLE_HOME = { admin: 'admin.html', moderator: 'writer.html', writer: 'writer.html' };
+  var ROLE_HOME = { admin: 'admin.html', moderator: 'admin.html', writer: 'writer.html' };
 
   var routing = false;
   var routedFor = null;
